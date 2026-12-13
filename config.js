@@ -4,7 +4,7 @@
  */
 window.APP_CONFIG = {
   // 1. Google Apps Script Web App URL (部署後替換此處)
-  GAS_WEB_APP_URL: "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec",
+  GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbz9QDDWzLCrATViFCCnW4q4PmaKQ54h1BtOIco7PW3BcLb9iqDBTAvQCiA9UwkJDhDr/exec",
 
   // 2. 活動標題 (會印在 4R 相紙底部留白處)
   EVENT_TITLE: "AI PHOTO BOOTH 2026",
