@@ -29,8 +29,9 @@ const DEFAULT_CONFIG = {
   START_CODE: 1001,
 
   // AI 設定：預設為 'mock' 模擬模式，不需 API Key 即可跑通完整流程
-  // 真實接駁可設為 'gemini' | 'openai' | 'fal'
-  DEFAULT_AI_PROVIDER: 'mock'
+  // 真實接駁可設為 'gemini' | 'openai' | 'fal' | 'cloudflare'
+  DEFAULT_AI_PROVIDER: 'mock',
+  CF_ACCOUNT_ID: 'd1b5b5ac3b9fcf65eee137cfc1a8fc38'
 };
 
 const HEADERS = ['Code', 'Original_ID', 'Final_ID', 'Style', 'Status', 'Timestamp'];
@@ -509,7 +510,7 @@ function callFalAiImageApi(apiKey, base64Data, mimeType, prompt) {
  */
 function callCloudflareImageApi(apiKey, base64Data, prompt) {
   const props = PropertiesService.getScriptProperties();
-  const accountId = props.getProperty('CF_ACCOUNT_ID') || '';
+  const accountId = props.getProperty('CF_ACCOUNT_ID') || DEFAULT_CONFIG.CF_ACCOUNT_ID;
   if (!accountId) {
     throw new Error('請於指令碼屬性設定 CF_ACCOUNT_ID（Cloudflare Account ID）。');
   }
