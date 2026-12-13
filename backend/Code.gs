@@ -216,6 +216,8 @@ function handleAiGenerate(data) {
     resultDataUrl = callOpenAIImageApi(apiKey, parsed.base64, parsed.mimeType, prompt);
   } else if (provider === 'fal') {
     resultDataUrl = callFalAiImageApi(apiKey, parsed.base64, parsed.mimeType, prompt);
+  } else if (provider === 'cloudflare') {
+    resultDataUrl = callCloudflareImageApi(apiKey, parsed.base64, prompt);
   } else {
     throw new Error('不支援的 AI_PROVIDER: ' + provider);
   }
@@ -496,6 +498,55 @@ function callFalAiImageApi(apiKey, base64Data, mimeType, prompt) {
     return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
   }
   throw new Error('Fal.ai API 未回傳圖片資料。');
+}
+
+/**
+ * [預留接駁 4] Cloudflare Workers AI (每日免費 10,000 Neurons)
+ * 需於 Script Properties 設定：
+ * - AI_PROVIDER = cloudflare
+ * - AI_API_KEY = 您的 Cloudflare API Token (需含 Workers AI Read/Run 權限)
+ * - CF_ACCOUNT_ID = 您的 Cloudflare Account ID
+ */
+function callCloudflareImageApi(apiKey, base64Data, prompt) {
+  const props = PropertiesService.getScriptProperties();
+  const accountId = props.getProperty('CF_ACCOUNT_ID') || '';
+  if (!accountId) {
+    throw new Error('請於指令碼屬性設定 CF_ACCOUNT_ID（Cloudflare Account ID）。');
+  }
+
+  const model = props.getProperty('CF_MODEL') || '@cf/runwayml/stable-diffusion-v1-5-img2img';
+  const url = 'https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(accountId) + '/ai/run/' + model;
+
+  const payload = {
+    prompt: prompt,
+    negative_prompt: 'blurry, distorted, low quality, deformed face, extra limbs',
+    image_b64: base64Data,
+    strength: 0.6,
+    guidance: 7.5,
+    num_steps: 20
+  };
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: {
+      Authorization: 'Bearer ' + apiKey
+    },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+
+  const code = response.getResponseCode();
+  const headers = response.getHeaders();
+  const contentType = String(headers['Content-Type'] || headers['content-type'] || '').toLowerCase();
+
+  if (code < 200 || code >= 300 || contentType.indexOf('application/json') !== -1) {
+    throw new Error('Cloudflare AI Error (' + code + '): ' + response.getContentText());
+  }
+
+  const blob = response.getBlob();
+  const outMime = blob.getContentType() || 'image/png';
+  return 'data:' + outMime + ';base64,' + Utilities.base64Encode(blob.getBytes());
 }
 
 // ==========================================
