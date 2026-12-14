@@ -424,15 +424,23 @@ function callGeminiImageApi(apiKey, base64Data, mimeType, prompt) {
  * 需於 Script Properties 設定：AI_PROVIDER = openai, AI_API_KEY = 您的 OpenAI Key
  */
 function callOpenAIImageApi(apiKey, base64Data, mimeType, prompt) {
+  const props = PropertiesService.getScriptProperties();
+  const model = props.getProperty('OPENAI_MODEL') || 'gpt-image-2.6-flare';
+  const quality = props.getProperty('OPENAI_QUALITY') || 'low';
   const url = 'https://api.openai.com/v1/images/edits';
   const imageBlob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, 'input.jpg');
 
   const formData = {
-    model: PropertiesService.getScriptProperties().getProperty('OPENAI_MODEL') || 'gpt-image-2.6-flare',
+    model: model,
     image: imageBlob,
     prompt: prompt,
-    size: '1024x1024'
+    size: '1024x1024',
+    quality: quality
   };
+
+  if (model.indexOf('2.6') !== -1) {
+    formData.complexity = props.getProperty('OPENAI_COMPLEXITY') || 'low';
+  }
 
   const response = UrlFetchApp.fetch(url, {
     method: 'post',

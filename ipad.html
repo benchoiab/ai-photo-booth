@@ -367,12 +367,13 @@
         collageLoading.classList.remove('hidden');
 
         try {
+          const aiInputDataUrl = await downscaleDataUrl(originalDataUrl, 768, 0.8);
           const resp = await fetch(gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'ai_generate',
-              imageBase64: originalDataUrl,
+              imageBase64: aiInputDataUrl,
               style: selectedStyle.id,
               prompt: selectedStyle.prompt
             })
@@ -503,6 +504,26 @@
           img.onerror = () => reject(new Error('圖片載入失敗'));
           img.src = src;
         });
+      }
+
+      async function downscaleDataUrl(src, maxEdge, quality) {
+        const img = await loadImage(src);
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w <= maxEdge && h <= maxEdge) return src;
+        if (w >= h) {
+          h = Math.round((h * maxEdge) / w);
+          w = maxEdge;
+        } else {
+          w = Math.round((w * maxEdge) / h);
+          h = maxEdge;
+        }
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        return c.toDataURL('image/jpeg', quality || 0.8);
       }
 
       // Confirm & Send to Print Queue
