@@ -428,7 +428,7 @@ function callOpenAIImageApi(apiKey, base64Data, mimeType, prompt) {
   const imageBlob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, 'input.jpg');
 
   const formData = {
-    model: PropertiesService.getScriptProperties().getProperty('OPENAI_MODEL') || 'gpt-image-1',
+    model: PropertiesService.getScriptProperties().getProperty('OPENAI_MODEL') || 'gpt-image-2.6-flare',
     image: imageBlob,
     prompt: prompt,
     size: '1024x1024'
