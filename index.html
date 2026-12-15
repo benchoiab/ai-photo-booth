@@ -7,36 +7,69 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./config.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    :root {
+      --bg: #F6F5F1;
+      --surface: #FFFFFF;
+      --ink: #141413;
+      --muted: #6B6A65;
+      --line: #E5E4DF;
+      --accent: #D94826;
+      --accent-hover: #BF3B1C;
+    }
     body {
       font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
       -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes enterUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .studio-enter {
+      animation: enterUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .studio-enter { animation: none; }
+    }
+    .studio-btn {
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .studio-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .studio-btn:active:not(:disabled) {
+      transform: scale(0.985);
     }
   </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 text-slate-900 flex flex-col">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Header -->
-  <header class="w-full px-5 py-4 flex items-center justify-between max-w-lg mx-auto">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-        📸
+  <!-- Top Navigation (Equal edges with main container) -->
+  <header class="w-full max-w-lg mx-auto px-5 pt-5 pb-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+        </svg>
       </div>
       <div>
-        <h1 id="eventTitle" class="text-sm font-bold tracking-wide text-slate-900 uppercase">AI PHOTO BOOTH</h1>
-        <p class="text-xs text-slate-500">手機快速上傳</p>
+        <h1 id="eventTitle" class="text-xs font-bold tracking-[0.08em] text-[#141413] uppercase">AI PHOTO BOOTH</h1>
+        <p class="text-[11px] text-[#6B6A65]">01 · 手機上傳取號</p>
       </div>
     </div>
-    <div class="flex items-center gap-1.5 text-xs">
-      <a href="./ipad.html" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">iPad 區</a>
-      <a href="./print.html" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">列印台</a>
-    </div>
+    <nav class="flex items-center gap-1.5 text-xs">
+      <a href="./ipad.html" class="studio-btn px-3 py-1.5 rounded-lg bg-white border border-[#E5E4DF] text-[#141413] font-medium hover:border-[#141413]">iPad 區</a>
+      <a href="./print.html" class="studio-btn px-3 py-1.5 rounded-lg bg-white border border-[#E5E4DF] text-[#141413] font-medium hover:border-[#141413]">列印台</a>
+    </nav>
   </header>
 
   <!-- Config Warning Banner -->
   <div id="configWarning" class="hidden max-w-lg mx-auto w-full px-5 mb-3">
-    <div class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-800">
-      <strong class="font-semibold">尚未設定後端網址：</strong>請先在 <code class="bg-amber-100 px-1 rounded">config.js</code> 填入您的 Google Apps Script Web App URL。
+    <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900">
+      <strong class="font-semibold">尚未設定後端網址：</strong>請先在 <code class="bg-amber-100 px-1 rounded">config.js</code> 填入 Google Apps Script Web App URL。
     </div>
   </div>
 
@@ -44,15 +77,18 @@
   <main class="flex-1 w-full max-w-lg mx-auto px-5 pb-10 flex flex-col justify-center">
 
     <!-- Step 1: Select / Capture Photo -->
-    <section id="stepSelect" class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-6 sm:p-8 text-center">
-      <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-        </svg>
+    <section id="stepSelect" class="studio-enter bg-white rounded-2xl border border-[#E5E4DF] p-6 sm:p-8">
+      <div class="flex items-center justify-between mb-6 pb-4 border-b border-[#E5E4DF]">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B6A65]">Step 01 / Photo Input</span>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#15803D]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#15803D]"></span>
+          即時連線
+        </span>
       </div>
-      <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 mb-2">上傳您的照片</h2>
-      <p class="text-sm text-slate-500 mb-7 leading-relaxed">
-        選擇或即場拍攝一張照片，系統會自動壓縮並產生專屬取相號碼，接著可到 iPad 區製作 AI 風格 4R 相片！
+
+      <h2 class="text-2xl sm:text-[28px] font-bold tracking-tight text-[#141413] mb-2.5 leading-tight">上傳您的照片</h2>
+      <p class="text-sm text-[#6B6A65] mb-7 leading-relaxed">
+        選擇相簿相片或即場自拍。系統會自動壓縮並發出 4 位數取相號碼，憑號碼即可到 iPad 區製作 AI 風格 4R 相片。
       </p>
 
       <!-- Hidden File Inputs -->
@@ -61,44 +97,44 @@
 
       <div class="space-y-3">
         <button id="btnGallery" type="button"
-          class="w-full py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-semibold text-base shadow-lg shadow-slate-900/20 transition flex items-center justify-center gap-2.5">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          class="studio-btn w-full py-4 px-5 rounded-xl bg-[#141413] hover:bg-[#292826] text-white font-semibold text-sm tracking-wide flex items-center justify-center gap-2.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
           </svg>
           選擇相片 / 開啟相機
         </button>
 
         <button id="btnCamera" type="button"
-          class="w-full py-3.5 px-6 rounded-2xl bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-700 font-semibold text-sm transition flex items-center justify-center gap-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          class="studio-btn w-full py-3.5 px-5 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-[#141413] font-semibold text-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 text-[#D94826]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
           </svg>
-          直接自拍
+          直接前置自拍
         </button>
       </div>
     </section>
 
     <!-- Step 2: Preview & Confirm Upload -->
-    <section id="stepPreview" class="hidden bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-5 sm:p-6">
+    <section id="stepPreview" class="hidden studio-enter bg-white rounded-2xl border border-[#E5E4DF] p-5 sm:p-6">
       <div class="flex items-center justify-between mb-3">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">預覽相片</span>
-        <span id="compressInfo" class="text-xs font-medium text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full"></span>
+        <span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6A65]">Preview</span>
+        <span id="compressInfo" class="text-[11px] font-medium text-[#15803D] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md tabular-nums"></span>
       </div>
 
-      <div class="relative rounded-2xl overflow-hidden bg-slate-100 mb-5 aspect-[4/3] flex items-center justify-center">
-        <img id="previewImg" src="" alt="Preview" class="max-h-full max-w-full object-contain" />
+      <div class="relative rounded-xl overflow-hidden bg-[#F6F5F1] border border-[#E5E4DF] mb-5 aspect-[4/3] flex items-center justify-center group">
+        <img id="previewImg" src="" alt="Preview" class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]" />
       </div>
 
       <div id="uploadError" class="hidden mb-4 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700"></div>
 
-      <div class="grid grid-cols-3 gap-3">
+      <div class="grid grid-cols-3 gap-2.5">
         <button id="btnRetake" type="button"
-          class="col-span-1 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+          class="studio-btn col-span-1 py-3.5 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-[#141413] font-semibold text-sm">
           重選
         </button>
         <button id="btnUpload" type="button"
-          class="col-span-2 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-base shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+          class="studio-btn col-span-2 py-3.5 rounded-xl bg-[#D94826] hover:bg-[#BF3B1C] text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
           <span id="uploadSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
           <span id="uploadBtnText">確認上傳</span>
         </button>
@@ -106,27 +142,27 @@
     </section>
 
     <!-- Step 3: Success & Pickup Code -->
-    <section id="stepSuccess" class="hidden bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-7 sm:p-8 text-center">
-      <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+    <section id="stepSuccess" class="hidden studio-enter bg-white rounded-2xl border border-[#E5E4DF] p-7 sm:p-8 text-center">
+      <div class="w-11 h-11 mx-auto mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-[#15803D] flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
         </svg>
       </div>
 
-      <p class="text-sm font-semibold text-emerald-600 mb-1">上傳成功！</p>
-      <h2 class="text-xl font-bold text-slate-900 mb-5">您的專屬取相號碼</h2>
+      <p class="text-xs font-semibold uppercase tracking-[0.1em] text-[#15803D] mb-1">Upload Complete</p>
+      <h2 class="text-xl font-bold text-[#141413] mb-5">您的專屬取相號碼</h2>
 
-      <div class="py-6 px-4 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 text-white shadow-inner mb-6">
-        <div class="text-xs uppercase tracking-widest text-indigo-300 mb-1">Pickup Code</div>
-        <div id="pickupCode" class="text-6xl sm:text-7xl font-black tracking-widest tabular-nums">1001</div>
+      <div class="py-6 px-4 rounded-xl bg-[#141413] text-white mb-5">
+        <div class="text-[11px] uppercase tracking-[0.18em] text-stone-400 mb-1">Pickup Code</div>
+        <div id="pickupCode" class="text-6xl sm:text-7xl font-extrabold tracking-widest tabular-nums">1001</div>
       </div>
 
-      <div class="rounded-2xl bg-indigo-50/80 border border-indigo-100 p-4 text-sm text-indigo-900 mb-6 leading-relaxed">
-        請記下以上 <strong>4 位數號碼</strong>，前往現場 <strong>iPad 區</strong> 輸入號碼，即可挑選 AI 風格並即時列印！
-      </div>
+      <p class="rounded-xl bg-[#F6F5F1] border border-[#E5E4DF] p-4 text-xs sm:text-sm text-[#141413] mb-6 leading-relaxed">
+        請記下以上 <strong>4 位數號碼</strong>，前往現場 <strong>iPad 區</strong> 輸入號碼即可製作 AI 專屬相片。
+      </p>
 
       <button id="btnUploadAnother" type="button"
-        class="w-full py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+        class="studio-btn w-full py-3.5 rounded-xl bg-white hover:bg-[#F6F5F1] border border-[#E5E4DF] text-[#141413] font-semibold text-sm">
         上傳另一張相片
       </button>
     </section>

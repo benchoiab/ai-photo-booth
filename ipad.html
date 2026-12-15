@@ -7,79 +7,109 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./config.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    :root {
+      --bg: #F6F5F1;
+      --surface: #FFFFFF;
+      --ink: #141413;
+      --muted: #6B6A65;
+      --line: #E5E4DF;
+      --accent: #D94826;
+      --accent-hover: #BF3B1C;
+    }
     body {
       font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
-    .keypad-btn {
-      transition: transform 0.08s ease, background-color 0.12s ease;
+    @keyframes enterUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .keypad-btn:active {
-      transform: scale(0.95);
+    .studio-enter {
+      animation: enterUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .studio-enter { animation: none; }
+    }
+    .keypad-btn, .studio-btn {
+      transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .keypad-btn:hover:not(:disabled), .studio-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .keypad-btn:active:not(:disabled), .studio-btn:active:not(:disabled) {
+      transform: scale(0.97);
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
+<body class="min-h-screen flex flex-col">
 
   <!-- Top Bar -->
-  <header class="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg">🎨</div>
-      <div>
-        <h1 id="eventTitle" class="text-base font-extrabold tracking-tight text-slate-900">AI PHOTO BOOTH</h1>
-        <p class="text-xs text-slate-500">iPad 查號 · AI 風格轉換 · 4R 拼貼工作台</p>
+  <header class="bg-white border-b border-[#E5E4DF]">
+    <div class="max-w-7xl mx-auto px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="eventTitle" class="text-sm font-bold tracking-[0.06em] text-[#141413] uppercase">AI PHOTO BOOTH</h1>
+          <p class="text-[11px] text-[#6B6A65]">02 · iPad 查號 · AI 風格轉換 · 4R 拼貼工作台</p>
+        </div>
       </div>
-    </div>
-    <div class="flex items-center gap-2">
-      <span id="mockBadge" class="hidden px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-        Mock 測試模式
-      </span>
-      <a href="./index.html" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">手機上傳頁</a>
-      <a href="./print.html" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition">電腦列印台</a>
+      <div class="flex items-center gap-2">
+        <span id="mockBadge" class="hidden px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+          Mock 測試模式
+        </span>
+        <a href="./index.html" class="studio-btn px-3 py-1.5 rounded-lg bg-[#F6F5F1] border border-[#E5E4DF] hover:border-[#141413] text-xs font-medium text-[#141413]">手機上傳頁</a>
+        <a href="./print.html" class="studio-btn px-3 py-1.5 rounded-lg bg-[#141413] hover:bg-[#292826] text-xs font-semibold text-white">電腦列印台</a>
+      </div>
     </div>
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-5 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
     <!-- Left Panel: Numeric Keypad & Lookup -->
-    <section class="lg:col-span-4 bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">1. 輸入取相號碼</h2>
-        <button id="btnResetAll" type="button" class="text-xs font-semibold text-slate-400 hover:text-slate-700 transition">全部重置</button>
+    <section class="studio-enter lg:col-span-4 bg-white rounded-2xl border border-[#E5E4DF] p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#E5E4DF]">
+        <h2 class="text-xs font-bold uppercase tracking-[0.1em] text-[#6B6A65]">01 · 輸入取相號碼</h2>
+        <button id="btnResetAll" type="button" class="text-xs font-medium text-[#6B6A65] hover:text-[#141413] transition">全部重置</button>
       </div>
 
       <!-- 4-Digit Code Display -->
       <div id="codeDisplay" class="grid grid-cols-4 gap-2.5 mb-4">
-        <div class="code-slot h-16 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center text-3xl font-black text-slate-900 tabular-nums"></div>
-        <div class="code-slot h-16 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center text-3xl font-black text-slate-900 tabular-nums"></div>
-        <div class="code-slot h-16 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center text-3xl font-black text-slate-900 tabular-nums"></div>
-        <div class="code-slot h-16 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center text-3xl font-black text-slate-900 tabular-nums"></div>
+        <div class="code-slot h-16 rounded-xl bg-[#F6F5F1] border border-[#E5E4DF] flex items-center justify-center text-3xl font-extrabold text-[#141413] tabular-nums"></div>
+        <div class="code-slot h-16 rounded-xl bg-[#F6F5F1] border border-[#E5E4DF] flex items-center justify-center text-3xl font-extrabold text-[#141413] tabular-nums"></div>
+        <div class="code-slot h-16 rounded-xl bg-[#F6F5F1] border border-[#E5E4DF] flex items-center justify-center text-3xl font-extrabold text-[#141413] tabular-nums"></div>
+        <div class="code-slot h-16 rounded-xl bg-[#F6F5F1] border border-[#E5E4DF] flex items-center justify-center text-3xl font-extrabold text-[#141413] tabular-nums"></div>
       </div>
 
       <div id="lookupError" class="hidden mb-4 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700"></div>
 
       <!-- Touch Numeric Keypad -->
       <div class="grid grid-cols-3 gap-2.5 mb-4">
-        <button type="button" data-key="1" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">1</button>
-        <button type="button" data-key="2" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">2</button>
-        <button type="button" data-key="3" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">3</button>
-        <button type="button" data-key="4" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">4</button>
-        <button type="button" data-key="5" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">5</button>
-        <button type="button" data-key="6" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">6</button>
-        <button type="button" data-key="7" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">7</button>
-        <button type="button" data-key="8" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">8</button>
-        <button type="button" data-key="9" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">9</button>
-        <button type="button" id="btnClearCode" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-sm font-bold text-rose-700">清除</button>
-        <button type="button" data-key="0" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-2xl font-bold text-slate-800">0</button>
-        <button type="button" id="btnBackspace" class="keypad-btn h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xl font-bold text-slate-700">⌫</button>
+        <button type="button" data-key="1" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">1</button>
+        <button type="button" data-key="2" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">2</button>
+        <button type="button" data-key="3" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">3</button>
+        <button type="button" data-key="4" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">4</button>
+        <button type="button" data-key="5" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">5</button>
+        <button type="button" data-key="6" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">6</button>
+        <button type="button" data-key="7" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">7</button>
+        <button type="button" data-key="8" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">8</button>
+        <button type="button" data-key="9" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">9</button>
+        <button type="button" id="btnClearCode" class="keypad-btn h-14 sm:h-16 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold uppercase tracking-wider text-rose-700">清除</button>
+        <button type="button" data-key="0" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#F6F5F1] hover:bg-[#ECEAE3] border border-[#E5E4DF] text-2xl font-bold text-[#141413]">0</button>
+        <button type="button" id="btnBackspace" class="keypad-btn h-14 sm:h-16 rounded-xl bg-[#ECEAE3] hover:bg-[#E1DFD7] border border-[#E5E4DF] text-lg font-bold text-[#141413]">⌫</button>
       </div>
 
       <button id="btnLookup" type="button"
-        class="w-full py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-slate-900/15 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
-        <span id="lookupSpinner" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+        class="studio-btn w-full py-4 rounded-xl bg-[#141413] hover:bg-[#292826] text-white font-semibold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+        <span id="lookupSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
         <span id="lookupBtnText">查詢原相</span>
       </button>
     </section>
@@ -88,13 +118,15 @@
     <section class="lg:col-span-8 space-y-6">
 
       <!-- Empty State -->
-      <div id="emptyState" class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-10 sm:p-16 text-center">
-        <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center text-4xl">
-          🔢
+      <div id="emptyState" class="studio-enter bg-white rounded-2xl border border-[#E5E4DF] p-12 sm:p-16 text-center">
+        <div class="w-14 h-14 mx-auto mb-5 rounded-xl bg-[#F6F5F1] border border-[#E5E4DF] text-[#6B6A65] flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5l-3.9 19.5m-2.1-19.5l-3.9 19.5" />
+          </svg>
         </div>
-        <h2 class="text-xl font-bold text-slate-800 mb-2">請先輸入 4 位數取相號碼</h2>
-        <p class="text-sm text-slate-500 max-w-md mx-auto">
-          使用左側數字鍵盤輸入參加者手機上顯示的號碼（例如 <span class="font-mono font-bold text-slate-700">1001</span>），即可載入原相並選擇 AI 風格。
+        <h2 class="text-xl font-bold text-[#141413] mb-2">請先輸入 4 位數取相號碼</h2>
+        <p class="text-sm text-[#6B6A65] max-w-md mx-auto leading-relaxed">
+          使用左側數字鍵盤輸入參加者手機上顯示的號碼（例如 <span class="font-mono font-bold text-[#141413]">1001</span>），即可載入原相並選擇 AI 風格。
         </p>
       </div>
 
@@ -102,14 +134,14 @@
       <div id="activeWorkspace" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
 
         <!-- Column A: Original Photo & AI Style Picker -->
-        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">2. 選擇 AI 風格</h2>
-            <span id="activeCodePill" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">#1001</span>
+        <div class="studio-enter bg-white rounded-2xl border border-[#E5E4DF] p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between pb-3 border-b border-[#E5E4DF]">
+            <h2 class="text-xs font-bold uppercase tracking-[0.1em] text-[#6B6A65]">02 · 選擇 AI 風格</h2>
+            <span id="activeCodePill" class="px-2.5 py-1 rounded-md bg-[#141413] text-white text-xs font-bold tabular-nums">#1001</span>
           </div>
 
-          <div class="rounded-2xl overflow-hidden bg-slate-100 aspect-[4/3] flex items-center justify-center border border-slate-200">
-            <img id="originalPreview" src="" alt="Original Photo" class="w-full h-full object-cover" />
+          <div class="rounded-xl overflow-hidden bg-[#F6F5F1] aspect-[4/3] flex items-center justify-center border border-[#E5E4DF] group">
+            <img id="originalPreview" src="" alt="Original Photo" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
           </div>
 
           <!-- 4 AI Styles Grid -->
@@ -118,51 +150,55 @@
           <div id="aiError" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700"></div>
 
           <button id="btnGenerate" type="button"
-            class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed">
-            <span id="aiSpinner" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-            <span id="aiBtnText">✨ 開始生成 AI 風格</span>
+            class="studio-btn w-full py-4 rounded-xl bg-[#D94826] hover:bg-[#BF3B1C] text-white font-semibold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <span id="aiSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+            <span id="aiBtnText">開始生成 AI 風格</span>
           </button>
         </div>
 
         <!-- Column B: 4R Collage Preview & Confirm Print -->
-        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">3. 4R 拼貼預覽 (1200×1800)</h2>
-            <span class="text-xs text-slate-400">300 DPI 滿版比例</span>
+        <div class="studio-enter bg-white rounded-2xl border border-[#E5E4DF] p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between pb-3 border-b border-[#E5E4DF]">
+            <h2 class="text-xs font-bold uppercase tracking-[0.1em] text-[#6B6A65]">03 · 4R 拼貼預覽</h2>
+            <span class="text-[11px] font-medium text-[#6B6A65] tabular-nums">1200×1800 · 300 DPI</span>
           </div>
 
           <!-- Collage Container -->
-          <div class="relative rounded-2xl bg-slate-200/70 p-3 flex items-center justify-center min-h-[360px]">
+          <div class="relative rounded-xl bg-[#F6F5F1] border border-[#E5E4DF] p-4 flex items-center justify-center min-h-[360px]">
             <!-- Placeholder before AI generation -->
             <div id="collagePlaceholder" class="text-center py-12 px-4">
-              <div class="text-3xl mb-2">🖼️</div>
-              <p class="text-sm font-semibold text-slate-600">尚未生成 AI 圖片</p>
-              <p class="text-xs text-slate-400 mt-1">選擇風格並點擊「開始生成」，系統將自動合成上下拼貼 4R 相片。</p>
+              <div class="w-11 h-11 mx-auto mb-3 rounded-xl bg-white border border-[#E5E4DF] text-[#6B6A65] flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
+                </svg>
+              </div>
+              <p class="text-sm font-semibold text-[#141413]">尚未生成 AI 圖片</p>
+              <p class="text-xs text-[#6B6A65] mt-1">選擇風格並點擊「開始生成 AI 風格」，系統將自動合成 4R 上下拼貼相片。</p>
             </div>
 
             <!-- Loading Overlay -->
-            <div id="collageLoading" class="hidden absolute inset-0 z-10 rounded-2xl bg-white/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
-              <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
-              <p class="text-base font-bold text-slate-900">AI 繪製魔法進行中...</p>
-              <p class="text-xs text-slate-500 mt-1">請稍候，完成後將自動排版為 4R 相片</p>
+            <div id="collageLoading" class="hidden absolute inset-0 z-10 rounded-xl bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+              <div class="w-10 h-10 border-3 border-[#E5E4DF] border-t-[#D94826] rounded-full animate-spin mb-4" style="border-width:3px;"></div>
+              <p class="text-sm font-bold text-[#141413]">AI 風格轉換中...</p>
+              <p class="text-xs text-[#6B6A65] mt-1">請稍候，完成後將自動排版為 4R 相片</p>
             </div>
 
             <!-- High-res 4R Canvas (scaled visually) -->
-            <canvas id="collageCanvas" width="1200" height="1800" class="hidden w-full max-w-[300px] h-auto rounded-lg shadow-xl bg-white"></canvas>
+            <canvas id="collageCanvas" width="1200" height="1800" class="hidden w-full max-w-[300px] h-auto rounded-md shadow-md border border-[#E5E4DF] bg-white"></canvas>
           </div>
 
           <div id="saveError" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700"></div>
 
           <!-- Success Notice -->
-          <div id="saveSuccess" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center space-y-2">
-            <p class="text-sm font-bold text-emerald-800">✅ 已傳送至電腦列印後台！</p>
-            <p class="text-xs text-emerald-700">工作人員將為您列印 <span id="printedCodeLabel" class="font-bold">#1001</span> 4R 相片。</p>
+          <div id="saveSuccess" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center space-y-1">
+            <p class="text-sm font-bold text-[#15803D]">已傳送至電腦列印後台</p>
+            <p class="text-xs text-emerald-800">工作人員將為您列印 <span id="printedCodeLabel" class="font-bold tabular-nums">#1001</span> 4R 相片。</p>
           </div>
 
           <button id="btnConfirmPrint" type="button" disabled
-            class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
-            <span id="saveSpinner" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-            <span id="saveBtnText">🖨️ 確認並傳送列印</span>
+            class="studio-btn w-full py-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-semibold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+            <span id="saveSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+            <span id="saveBtnText">確認並傳送列印</span>
           </button>
         </div>
 
@@ -218,24 +254,24 @@
       const saveSuccess = document.getElementById('saveSuccess');
       const mockBadge = document.getElementById('mockBadge');
 
-      // Render Style Buttons
+      // Render Style Buttons (Unified studio aesthetic, no violet gradients)
       function renderStyles() {
         styleGrid.innerHTML = '';
-        styles.forEach((st) => {
+        styles.forEach((st, idx) => {
           const isSelected = selectedStyle && selectedStyle.id === st.id;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.disabled = isBusy;
-          btn.className = `p-3 rounded-2xl border-2 text-left transition flex items-center gap-2.5 ${
+          btn.className = `studio-btn p-3 rounded-xl border text-left flex items-center gap-2.5 ${
             isSelected
-              ? 'border-indigo-600 bg-indigo-50/70 shadow-sm'
-              : 'border-slate-200 bg-white hover:border-slate-300'
+              ? 'border-[#D94826] bg-[#FDF4F1]'
+              : 'border-[#E5E4DF] bg-white hover:border-[#141413]'
           }`;
           btn.innerHTML = `
-            <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${st.badgeColor} text-white flex items-center justify-center text-lg shrink-0">${st.emoji}</span>
+            <span class="w-8 h-8 rounded-lg ${isSelected ? 'bg-[#D94826] text-white' : 'bg-[#F6F5F1] text-[#141413]'} flex items-center justify-center text-xs font-bold shrink-0 tabular-nums">0${idx + 1}</span>
             <div class="min-w-0">
-              <div class="text-sm font-bold text-slate-900 truncate">${st.name}</div>
-              <div class="text-[11px] text-slate-500 truncate">${st.subtitle}</div>
+              <div class="text-sm font-bold text-[#141413] truncate">${st.name}</div>
+              <div class="text-[11px] text-[#6B6A65] truncate">${st.subtitle}</div>
             </div>
           `;
           btn.addEventListener('click', () => {
@@ -286,10 +322,10 @@
         slots.forEach((slot, i) => {
           const ch = codeInput[i] || '';
           slot.textContent = ch;
-          slot.classList.toggle('border-indigo-500', Boolean(ch));
-          slot.classList.toggle('bg-indigo-50/40', Boolean(ch));
-          slot.classList.toggle('border-slate-200', !ch);
-          slot.classList.toggle('bg-slate-50', !ch);
+          slot.classList.toggle('border-[#141413]', Boolean(ch));
+          slot.classList.toggle('bg-white', Boolean(ch));
+          slot.classList.toggle('border-[#E5E4DF]', !ch);
+          slot.classList.toggle('bg-[#F6F5F1]', !ch);
         });
         lookupError.classList.add('hidden');
       }
@@ -428,7 +464,6 @@
         // 3. 下半部：AI 改圖 (Center Crop，完全相同比例與大小)
         ctx.save();
         if (isMock) {
-          // Mock 模式下為不同風格套用專屬濾鏡，方便無 API Key 時測試視覺效果
           ctx.filter = getMockCanvasFilter(styleObj.id);
         }
         drawImageCenterCrop(ctx, aiImg, padX, bottomY, photoW, photoH);
@@ -439,7 +474,7 @@
         const footerMidY = footerTop + (PRINT_H - footerTop) / 2;
 
         // 細分隔線
-        ctx.strokeStyle = '#E2E8F0';
+        ctx.strokeStyle = '#E5E4DF';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(padX, footerTop + 26);
@@ -447,19 +482,19 @@
         ctx.stroke();
 
         // 活動標題 (左側)
-        ctx.fillStyle = '#0F172A';
+        ctx.fillStyle = '#141413';
         ctx.font = '800 38px Inter, "Noto Sans TC", sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(eventTitle, padX, footerMidY - 8);
 
         // 風格標籤 (左下副標)
-        ctx.fillStyle = '#64748B';
+        ctx.fillStyle = '#6B6A65';
         ctx.font = '600 24px Inter, "Noto Sans TC", sans-serif';
         ctx.fillText('STYLE · ' + styleObj.name + (isMock ? ' (MOCK)' : ''), padX, footerMidY + 36);
 
         // 取相號碼 (右側大字)
-        ctx.fillStyle = '#0F172A';
+        ctx.fillStyle = '#141413';
         ctx.font = '900 54px Inter, "Noto Sans TC", sans-serif';
         ctx.textAlign = 'right';
         ctx.fillText('#' + code, PRINT_W - padX, footerMidY + 8);
@@ -573,10 +608,10 @@
           lookupBtnText.textContent = busy ? '查詢中...' : '查詢原相';
         } else if (mode === 'ai') {
           aiSpinner.classList.toggle('hidden', !busy);
-          aiBtnText.textContent = busy ? 'AI 生成中...' : '✨ 開始生成 AI 風格';
+          aiBtnText.textContent = busy ? 'AI 生成中...' : '開始生成 AI 風格';
         } else if (mode === 'save') {
           saveSpinner.classList.toggle('hidden', !busy);
-          saveBtnText.textContent = busy ? '傳送中...' : '🖨️ 確認並傳送列印';
+          saveBtnText.textContent = busy ? '傳送中...' : '確認並傳送列印';
         }
       }
 
