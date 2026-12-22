@@ -1,5 +1,5 @@
 // Shared by the phone, iPad and print desk. Older deployments use this browser's title.
-function setupEventTitle(onChange) {
+function setupEventTitle(onChange, staffRequest) {
   const cfg = window.APP_CONFIG || {};
   const defaultTitle = (cfg.EVENT_TITLE || '').trim() || 'AI PHOTO BOOTH';
   const heading = document.getElementById('eventTitle');
@@ -60,12 +60,7 @@ function setupEventTitle(onChange) {
   async function save(title, password) {
     const override = title === defaultTitle ? '' : title;
     if (sharedTitle !== null) {
-      const response = await fetch(cfg.GAS_WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'set_event_title', title: override, password })
-      });
-      const data = await response.json();
+      const data = await staffRequest('set_event_title', { title: override, password });
       if (!data.success || typeof data.eventTitle !== 'string') {
         throw new Error(data.error || '無法儲存活動標題，請重試。');
       }

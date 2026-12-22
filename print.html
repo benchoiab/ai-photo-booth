@@ -93,6 +93,7 @@
 </head>
 <body class="min-h-screen">
 
+  <template id="staffWorkspace">
   <!-- Web App UI (列印時自動隱藏) -->
   <div id="appShell" class="min-h-screen flex flex-col">
 
@@ -135,6 +136,7 @@
           <a href="./ipad.html" class="studio-btn px-3 py-2 rounded-lg bg-[#141413] hover:bg-[#292826] text-xs font-semibold text-white">
             前往 iPad 台
           </a>
+          <button id="btnLogout" type="button" class="studio-btn px-3 py-2 text-xs font-medium text-[#6B6A65] hover:text-[#141413]">登出</button>
         </div>
       </div>
     </header>
@@ -182,12 +184,13 @@
   <div id="printArea">
     <img id="printImage" src="" alt="4R Print Output" />
   </div>
+  </template>
 
   <script src="./event-title.js"></script>
+  <script src="./staff.js"></script>
   <script>
-    (function () {
+    startStaffPage('列印後台', (staffRequest) => {
       const cfg = window.APP_CONFIG || {};
-      const gasUrl = cfg.GAS_WEB_APP_URL || '';
       const pollMs = cfg.POLL_INTERVAL_MS || 5000;
 
       const eventTitle = setupEventTitle();
@@ -220,19 +223,9 @@
 
       async function fetchList() {
         if (isFetching || isPrinting) return;
-        if (!gasUrl || gasUrl.includes('YOUR_DEPLOYMENT_ID')) {
-          showError('請先於 config.js 設定 GAS_WEB_APP_URL。');
-          return;
-        }
-
         isFetching = true;
         try {
-          const resp = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'list_ready' })
-          });
-          const data = await resp.json();
+          const data = await staffRequest('list_ready');
           if (!data.success) throw new Error(data.error || '讀取清單失敗');
 
           eventTitle.sync(data);
@@ -338,12 +331,7 @@
         }
 
         try {
-          const resp = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'get_final_image', fileId })
-          });
-          const data = await resp.json();
+          const data = await staffRequest('get_final_image', { fileId });
           if (data.success && data.imageBase64) {
             imageCache.set(fileId, data.imageBase64);
             return data.imageBase64;
@@ -376,12 +364,7 @@
 
           // 標記為 PRINTED
           if (item.status !== 'PRINTED') {
-            const response = await fetch(gasUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'mark_printed', code: item.code, finalId: item.finalId })
-            });
-            const result = await response.json();
+            const result = await staffRequest('mark_printed', { code: item.code, finalId: item.finalId });
             if (!result.success) throw new Error(result.error || '未能更新列印狀態。');
             const printed = allItems.find((row) => row.finalId === item.finalId);
             if (printed) printed.status = 'PRINTED';
@@ -411,7 +394,7 @@
       // Initial fetch & 5s polling
       fetchList();
       setInterval(fetchList, pollMs);
-    })();
+    });
   </script>
 </body>
 </html>

@@ -2,6 +2,7 @@
  * AI Photo Booth Web App - Google Apps Script 後端 (Code.gs)
  *
  * 支援功能：
+ * 公開功能為 ping、upload、staff_login。其餘操作必須以 POST 提交有效的員工登入憑證。
  * 1. upload          - 接收 Base64 原圖，存進 Original 資料夾，產生 4 位數號碼 (1001起) 並寫入 Sheet
  * 2. lookup          - 依 4 位數號碼查詢原圖，轉為 Base64 回傳
  * 3. ai_generate     - 呼叫 AI Image-to-Image API (預設開啟 Mock 測試模式，支援替換 Gemini / OpenAI / Fal.ai)
@@ -36,6 +37,7 @@ const DEFAULT_CONFIG = {
 };
 
 const HEADERS = ['Code', 'Original_ID', 'Final_ID', 'Style', 'Status', 'Timestamp'];
+const STAFF_SESSION_SECONDS = 6 * 60 * 60;
 
 // ==========================================
 // HTTP 進入點 (支援 CORS 與 text/plain JSON)
@@ -55,7 +57,7 @@ function doGet(e) {
       });
     }
 
-    return routeAction(action, params);
+    return jsonResponse({ success: false, error: '請使用 POST。' });
   } catch (err) {
     return jsonResponse({ success: false, error: err.message || String(err) });
   }
@@ -71,17 +73,74 @@ function doPost(e) {
     if (!action) {
       return jsonResponse({ success: false, error: 'Missing action parameter.' });
     }
-    if (action === 'set_event_title') return handleSetEventTitle(payload);
-    return routeAction(action, payload);
+    if (action === 'upload') return handleUpload(payload);
+    if (action === 'staff_login') return staffLogin(payload.password);
+    return routeStaffAction(action, payload);
   } catch (err) {
     return jsonResponse({ success: false, error: err.message || String(err) });
   }
 }
 
-function routeAction(action, data) {
+// STAFF_PASSWORD_SHA256 is the Base64 digest of a randomly generated staff key.
+// Changing it also invalidates previously issued sessions.
+function staffDigest(value) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value, Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(bytes);
+}
+
+function staffSessionKey(token, passwordHash) {
+  return 'staff:' + staffDigest(token + ':' + passwordHash);
+}
+
+function staffLogin(password) {
+  const passwordHash = PropertiesService.getScriptProperties().getProperty('STAFF_PASSWORD_SHA256');
+  if (!passwordHash) {
+    return jsonResponse({ success: false, error: '尚未設定員工密碼，請聯絡管理員。' });
+  }
+
+  const cache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return jsonResponse({ success: false, error: '系統繁忙，請稍後重試。' });
+  try {
+    // Apps Script does not supply a client IP. Limit retries on this shared login.
+    const attempts = Number(cache.get('staff-failures') || 0);
+    if (attempts >= 8) {
+      return jsonResponse({ success: false, error: '登入嘗試過多，請稍候一分鐘再試。' });
+    }
+    if (typeof password !== 'string' || !password || password.length > 256 || staffDigest(password) !== passwordHash) {
+      cache.put('staff-failures', String(attempts + 1), 60);
+      return jsonResponse({ success: false, error: '員工密碼錯誤，請重新輸入。' });
+    }
+
+    cache.remove('staff-failures');
+    const token = Utilities.getUuid() + Utilities.getUuid();
+    const expiresAt = Date.now() + STAFF_SESSION_SECONDS * 1000;
+    cache.put(staffSessionKey(token, passwordHash), String(expiresAt), STAFF_SESSION_SECONDS);
+    return jsonResponse({ success: true, token, expiresAt });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function routeStaffAction(action, data) {
+  const token = data.token;
+  const passwordHash = PropertiesService.getScriptProperties().getProperty('STAFF_PASSWORD_SHA256');
+  const cache = CacheService.getScriptCache();
+  const key = passwordHash && typeof token === 'string' && token.length === 72
+    ? staffSessionKey(token, passwordHash) : null;
+  const expiresAt = key && Number(cache.get(key));
+  if (!expiresAt || expiresAt <= Date.now()) {
+    return jsonResponse({ success: false, errorCode: 'AUTH_REQUIRED', error: '請重新登入工作台。' });
+  }
+
   switch (action) {
-    case 'upload':
-      return handleUpload(data);
+    case 'staff_session':
+      return jsonResponse({ success: true, expiresAt });
+    case 'staff_logout':
+      cache.remove(key);
+      return jsonResponse({ success: true });
+    case 'set_event_title':
+      return handleSetEventTitle(data);
     case 'lookup':
       return handleLookup(data);
     case 'ai_generate':

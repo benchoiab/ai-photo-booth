@@ -53,6 +53,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <template id="staffWorkspace">
   <!-- Top Bar -->
   <header class="bg-white border-b border-[#E5E4DF]">
     <div class="max-w-7xl mx-auto px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -80,6 +81,7 @@
         </button>
         <a href="./index.html" class="studio-btn px-3 py-1.5 rounded-lg bg-[#F6F5F1] border border-[#E5E4DF] hover:border-[#141413] text-xs font-medium text-[#141413]">手機上傳頁</a>
         <a href="./print.html" class="studio-btn px-3 py-1.5 rounded-lg bg-[#141413] hover:bg-[#292826] text-xs font-semibold text-white">電腦列印台</a>
+        <button id="btnLogout" type="button" class="studio-btn px-3 py-2 text-xs font-medium text-[#6B6A65] hover:text-[#141413]">登出</button>
       </div>
     </div>
   </header>
@@ -251,12 +253,13 @@
     </section>
 
   </main>
+  </template>
 
   <script src="./event-title.js"></script>
+  <script src="./staff.js"></script>
   <script>
-    (function () {
+    startStaffPage('iPad 工作台', (staffRequest) => {
       const cfg = window.APP_CONFIG || {};
-      const gasUrl = cfg.GAS_WEB_APP_URL || '';
       const styles = cfg.AI_STYLES || [];
       const PRINT_W = cfg.PRINT_WIDTH || 1200;
       const PRINT_H = cfg.PRINT_HEIGHT || 1800;
@@ -319,7 +322,7 @@
         drawFooter(collageCanvas, title, preview.style, preview.isMock);
         saveError.classList.add('hidden');
         updatePrintState();
-      });
+      }, staffRequest);
       let loadingTitle = true;
       btnEditTitle.disabled = true;
       eventTitle.load().finally(() => {
@@ -483,21 +486,11 @@
           showLookupError('請輸入 4 位數取相號碼');
           return;
         }
-        if (!gasUrl || gasUrl.includes('YOUR_DEPLOYMENT_ID')) {
-          showLookupError('請先於 config.js 設定 GAS_WEB_APP_URL');
-          return;
-        }
-
         setBusy(true, 'lookup');
         lookupError.classList.add('hidden');
 
         try {
-          const resp = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'lookup', code: codeInput })
-          });
-          const data = await resp.json();
+          const data = await staffRequest('lookup', { code: codeInput });
           if (!data.success) throw new Error(data.error || '查詢失敗');
 
           clearPhoto();
@@ -529,17 +522,11 @@
 
         try {
           const aiInputDataUrl = await downscaleDataUrl(originalDataUrl, 768, 0.8);
-          const resp = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'ai_generate',
-              imageBase64: aiInputDataUrl,
-              style: selectedStyle.id,
-              prompt: selectedStyle.prompt
-            })
+          const data = await staffRequest('ai_generate', {
+            imageBase64: aiInputDataUrl,
+            style: selectedStyle.id,
+            prompt: selectedStyle.prompt
           });
-          const data = await resp.json();
           if (!data.success) throw new Error(data.error || 'AI 生成失敗');
 
           const isMock = Boolean(data.mock);
@@ -718,18 +705,12 @@
         try {
           const sentTitle = eventTitle.value;
           const finalBase64 = collageCanvas.toDataURL('image/jpeg', 0.92);
-          const resp = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'save_final',
-              code: currentCode,
-              style: preview.style.name,
-              eventTitle: eventTitle.sharedTitle,
-              imageBase64: finalBase64
-            })
+          const data = await staffRequest('save_final', {
+            code: currentCode,
+            style: preview.style.name,
+            eventTitle: eventTitle.sharedTitle,
+            imageBase64: finalBase64
           });
-          const data = await resp.json();
           eventTitle.sync(data);
           if (!data.success) throw new Error(data.error || '儲存成品失敗');
 
@@ -767,7 +748,7 @@
         lookupError.textContent = msg;
         lookupError.classList.remove('hidden');
       }
-    })();
+    });
   </script>
 </body>
 </html>
