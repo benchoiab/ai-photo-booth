@@ -3,13 +3,25 @@
 全免費跨裝置架構：**前端部署於 GitHub Pages**，**後端使用 Google Apps Script (GAS) 連接 Google Sheets 與 Google Drive**。
 支援完整現場流程：**手機上傳取號 ➔ iPad 查號 + AI 轉風格 + 4R 上下拼貼 ➔ 工作人員電腦即時無邊界列印**。
 
+## 工作人員登入
+
+參加者可直接使用 `index.html` 或 `upload.html` 上傳取號。iPad 工作台及列印後台共用一組員工密碼。登入後，同一分頁可切換工作台或重新整理，最長有效 6 小時。交還裝置前請按 **「登出」**。如果伺服器快取提早清除，系統會要求重新登入。
+
+首次部署或更換員工密碼時，在管理員電腦用 Node.js 產生隨機密碼及驗證值。
+
+```sh
+node -e 'const crypto = require("node:crypto"); const password = crypto.randomBytes(16).toString("base64url"); console.log(password); console.log(crypto.createHash("sha256").update(password).digest("base64"))'
+```
+
+第一行是交給工作人員的密碼，第二行是填入 Apps Script「專案設定 → 指令碼屬性」的 `STAFF_PASSWORD_SHA256`。兩者都只在私人環境保存。更新驗證值後，舊登入憑證會在下次請求時失效。後端只開放狀態查詢、上傳及登入，其餘操作均需有效的員工登入憑證。
+
 ## 現場更改活動標題
 
 在 iPad 工作台按 **「更改標題」**，輸入最多 40 字的單行標題，核對 4R 相片底部預覽後按 **「儲存標題」**。工作台頁首、目前的拼貼和之後製作的相片會套用新標題。已生成的相片可以直接改標題，無需再次生成 AI 圖片。按 **「還原預設」** 再儲存，即可使用 `config.js` 的 `EVENT_TITLE`。
 
 已送印的成品會保留原標題。要更新同一張相片，請在該預覽仍然開啟時更改標題，然後按 **「更新標題並重新傳送」**。列印台會收到同一號碼的新版本。
 
-預設由目前瀏覽器記住標題，現有後端亦可使用。要讓不同裝置共用標題，請按第二步更新及重新部署 `backend/Code.gs`，在 Apps Script 的「專案設定 → 指令碼屬性」新增 `EVENT_TITLE_PASSWORD`，值為自訂的管理密碼。密碼只需填在指令碼屬性和工作台的密碼欄。重新載入工作台後，儲存共用標題時會要求輸入密碼。手機在開頁或上傳後、iPad 在開頁或查號後、列印台在下一次同步時讀取最新標題。
+預設由目前瀏覽器記住標題。要讓不同裝置共用標題，可在 Apps Script 的「專案設定 → 指令碼屬性」另設 `EVENT_TITLE_PASSWORD`，值為自訂的管理密碼。重新載入工作台後，儲存共用標題時會要求輸入管理密碼。手機在開頁或上傳後、iPad 在開頁或查號後、列印台在下一次同步時讀取最新標題。
 
 ---
 
@@ -23,6 +35,7 @@
 ├── print.html          # 工作人員電腦列印後台（5 秒自動輪詢、搜尋、4x6 吋滿版無邊界列印）
 ├── config.js           # 前端全域設定（GAS Web App URL、活動標題、AI 風格 Prompt）
 ├── event-title.js      # 活動標題儲存、跨裝置同步及頁首顯示
+├── staff.js            # 員工登入、登出及工作台請求驗證
 ├── backend/
 │   └── Code.gs         # Google Apps Script 後端程式（含 Mock 測試模式與 Gemini/OpenAI/Fal 接駁）
 └── README.md           # 完整部署教學
@@ -53,6 +66,7 @@
      - `SPREADSHEET_ID`：填入您的 Google Sheet ID
      - `ORIGINAL_FOLDER_ID`：填入 `Original` 資料夾 ID
      - `FINAL_FOLDER_ID`：填入 `Final_Print` 資料夾 ID
+     - `STAFF_PASSWORD_SHA256`：填入上方「工作人員登入」產生的第二行驗證值
    - *(目前先不用填 `AI_API_KEY`，系統會自動啟用 **Mock 測試模式**)*。
 4. **執行初始化驗證權限**：
    - 回到編輯器上方函式選單，選擇 `setup` 並點擊 **「執行」**。
@@ -75,7 +89,7 @@
    GAS_WEB_APP_URL: "https://script.google.com/macros/s/您的實際部署ID/exec",
    ```
 2. 可透過 `EVENT_TITLE` 設定預設活動標題，或調整 `AI_STYLES` 的風格名稱與 Prompt。
-3. 將所有檔案（`index.html`, `upload.html`, `ipad.html`, `print.html`, `config.js`, `event-title.js`, `README.md`）推送至您的 GitHub Repository。
+3. 將所有檔案（`index.html`, `upload.html`, `ipad.html`, `print.html`, `config.js`, `event-title.js`, `staff.js`, `README.md`）推送至您的 GitHub Repository。
 4. 在 GitHub Repo 的 **Settings ➔ Pages**：
    - **Source** 選擇 `Deploy from a branch`，Branch 選擇 `main` / `/ (root)`，點擊 Save。
    - 等待 1–2 分鐘後，即可取得公開網址：
