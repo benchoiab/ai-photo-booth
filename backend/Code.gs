@@ -81,20 +81,27 @@ function doPost(e) {
   }
 }
 
-// STAFF_PASSWORD_SHA256 is the Base64 digest of a randomly generated staff key.
-// Changing it also invalidates previously issued sessions.
+function getStaffPasswordHashes() {
+  const props = PropertiesService.getScriptProperties();
+  const primary = props.getProperty('STAFF_PASSWORD_SHA256');
+  if (!primary) return [];
+  const secondary = props.getProperty('STAFF_PASSWORD_SECONDARY_SHA256');
+  return secondary ? [primary, secondary] : [primary];
+}
+
 function staffDigest(value) {
   const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value, Utilities.Charset.UTF_8);
   return Utilities.base64Encode(bytes);
 }
 
+// Bind each session to the password used so the other password can change independently.
 function staffSessionKey(token, passwordHash) {
   return 'staff:' + staffDigest(token + ':' + passwordHash);
 }
 
 function staffLogin(password) {
-  const passwordHash = PropertiesService.getScriptProperties().getProperty('STAFF_PASSWORD_SHA256');
-  if (!passwordHash) {
+  const hashes = getStaffPasswordHashes();
+  if (!hashes.length) {
     return jsonResponse({ success: false, error: '尚未設定員工密碼，請聯絡管理員。' });
   }
 
@@ -107,7 +114,9 @@ function staffLogin(password) {
     if (attempts >= 8) {
       return jsonResponse({ success: false, error: '登入嘗試過多，請稍候一分鐘再試。' });
     }
-    if (typeof password !== 'string' || !password || password.length > 256 || staffDigest(password) !== passwordHash) {
+    const passwordHash = typeof password === 'string' && password && password.length <= 256
+      ? staffDigest(password) : null;
+    if (!hashes.includes(passwordHash)) {
       cache.put('staff-failures', String(attempts + 1), 60);
       return jsonResponse({ success: false, error: '員工密碼錯誤，請重新輸入。' });
     }
@@ -124,11 +133,15 @@ function staffLogin(password) {
 
 function routeStaffAction(action, data) {
   const token = data.token;
-  const passwordHash = PropertiesService.getScriptProperties().getProperty('STAFF_PASSWORD_SHA256');
   const cache = CacheService.getScriptCache();
-  const key = passwordHash && typeof token === 'string' && token.length === 72
-    ? staffSessionKey(token, passwordHash) : null;
-  const expiresAt = key && Number(cache.get(key));
+  let key, expiresAt;
+  if (typeof token === 'string' && token.length === 72) {
+    for (const hash of getStaffPasswordHashes()) {
+      key = staffSessionKey(token, hash);
+      expiresAt = Number(cache.get(key));
+      if (expiresAt) break;
+    }
+  }
   if (!expiresAt || expiresAt <= Date.now()) {
     return jsonResponse({ success: false, errorCode: 'AUTH_REQUIRED', error: '請重新登入工作台。' });
   }
