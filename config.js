@@ -6,7 +6,7 @@ window.APP_CONFIG = {
   // 1. Google Apps Script Web App URL (部署後替換此處)
   GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbz9QDDWzLCrATViFCCnW4q4PmaKQ54h1BtOIco7PW3BcLb9iqDBTAvQCiA9UwkJDhDr/exec",
 
-  // 2. 活動標題 (會印在 4R 相紙底部留白處)
+  // 2. 預設活動標題 (可在 iPad 工作台更改，顯示於頁首及 4R 相紙底部)
   EVENT_TITLE: "🎄 MERRY CHRISTMAS 2026",
 
   // 3. 圖片壓縮設定 (手機上傳用)

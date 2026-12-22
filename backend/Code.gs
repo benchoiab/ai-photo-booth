@@ -9,6 +9,7 @@
  * 5. list_ready      - 取得 READY_TO_PRINT 與 PRINTED 清單
  * 6. get_final_image - 依 fileId 取得成品 Base64 供列印
  * 7. mark_printed    - 將指定號碼狀態更新為 PRINTED
+ * 8. set_event_title - 使用管理密碼更改共用活動標題（只接受 POST）
  */
 
 // ==========================================
@@ -49,6 +50,7 @@ function doGet(e) {
         success: true,
         message: 'AI Photo Booth GAS Backend is running.',
         mockMode: isMockMode(),
+        eventTitle: getEventTitle(),
         timestamp: new Date().toISOString()
       });
     }
@@ -69,6 +71,7 @@ function doPost(e) {
     if (!action) {
       return jsonResponse({ success: false, error: 'Missing action parameter.' });
     }
+    if (action === 'set_event_title') return handleSetEventTitle(payload);
     return routeAction(action, payload);
   } catch (err) {
     return jsonResponse({ success: false, error: err.message || String(err) });
@@ -99,6 +102,35 @@ function routeAction(action, data) {
 // ==========================================
 // 核心 API 處理函式
 // ==========================================
+
+// 未設定管理密碼時，各瀏覽器使用自己的標題。空字串表示使用 config.js 的預設值。
+function getEventTitle() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('EVENT_TITLE_PASSWORD')) return null;
+  return props.getProperty('EVENT_TITLE') || '';
+}
+
+function handleSetEventTitle(data) {
+  const props = PropertiesService.getScriptProperties();
+  const password = props.getProperty('EVENT_TITLE_PASSWORD');
+  if (!password || password !== data.password) {
+    return jsonResponse({ success: false, error: '管理密碼錯誤或未啟用共用標題。' });
+  }
+  const title = typeof data.title === 'string' ? data.title.trim() : '';
+  if ((!title && data.title !== '') || Array.from(title).length > 40 || /[\r\n]/.test(title)) {
+    return jsonResponse({ success: false, error: '請輸入 1 至 40 字的單行標題。' });
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (title) props.setProperty('EVENT_TITLE', title);
+    else props.deleteProperty('EVENT_TITLE');
+    return jsonResponse({ success: true, eventTitle: title });
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 /**
  * 1. 上傳原圖
@@ -136,6 +168,7 @@ function handleUpload(data) {
       success: true,
       code: String(nextCode),
       originalId: file.getId(),
+      eventTitle: getEventTitle(),
       status: 'UPLOADED',
       timestamp: timestamp
     });
@@ -170,6 +203,7 @@ function handleLookup(data) {
     success: true,
     code: String(found.rowData[0]),
     originalId: originalId,
+    eventTitle: getEventTitle(),
     finalId: found.rowData[2] || '',
     style: found.rowData[3] || '',
     status: found.rowData[4] || '',
@@ -245,6 +279,14 @@ function handleSaveFinal(data) {
   lock.waitLock(20000);
 
   try {
+    const eventTitle = getEventTitle();
+    if (data.eventTitle !== undefined && data.eventTitle !== eventTitle) {
+      return jsonResponse({
+        success: false,
+        eventTitle: eventTitle,
+        error: '活動標題已更改，請確認新預覽後再傳送。'
+      });
+    }
     const sheet = getOrCreateSheet();
     const found = findRowByCode(sheet, code);
     if (!found) {
@@ -258,12 +300,11 @@ function handleSaveFinal(data) {
     const file = folder.createFile(blob);
 
     const timestamp = new Date().toISOString();
-    const rowIndex = found.rowIndex;
-
-    sheet.getRange(rowIndex, 3).setValue(file.getId());       // Final_ID
-    sheet.getRange(rowIndex, 4).setValue(data.style || '');   // Style
-    sheet.getRange(rowIndex, 5).setValue('READY_TO_PRINT');   // Status
-    sheet.getRange(rowIndex, 6).setValue(timestamp);          // Timestamp
+    const style = String(data.style || '');
+    sheet.getRange(found.rowIndex, 3, 1, 4).setValues([[
+      file.getId(), style.startsWith('=') ? "'" + style : style, 'READY_TO_PRINT', timestamp
+    ]]);
+    SpreadsheetApp.flush();
 
     return jsonResponse({
       success: true,
@@ -311,6 +352,7 @@ function handleListReady() {
 
   return jsonResponse({
     success: true,
+    eventTitle: getEventTitle(),
     items: items
   });
 }
@@ -322,6 +364,15 @@ function handleGetFinalImage(data) {
   const fileId = String(data.fileId || '').trim();
   if (!fileId) {
     return jsonResponse({ success: false, error: 'Missing fileId.' });
+  }
+
+  // Only serve a current print file from the Photos sheet.
+  const sheet = getOrCreateSheet();
+  const count = sheet.getLastRow() - 1;
+  const match = count > 0 && sheet.getRange(2, 3, count, 1)
+    .createTextFinder(fileId).matchEntireCell(true).matchCase(true).findNext();
+  if (!match) {
+    return jsonResponse({ success: false, error: '找不到此列印成品，請重新整理清單。' });
   }
 
   const imageBase64 = fileIdToDataUrl(fileId);
@@ -351,7 +402,11 @@ function handleMarkPrinted(data) {
       return jsonResponse({ success: false, error: '找不到號碼 #' + code + '。' });
     }
 
+    if (data.finalId && data.finalId !== found.rowData[2]) {
+      return jsonResponse({ success: false, error: '相片已更新，請重新核對待列印的版本。' });
+    }
     sheet.getRange(found.rowIndex, 5).setValue('PRINTED');
+    SpreadsheetApp.flush();
     return jsonResponse({
       success: true,
       code: code,
